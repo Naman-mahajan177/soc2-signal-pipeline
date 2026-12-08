@@ -1,0 +1,29 @@
+{
+  "client": "security-questionnaire-automation (case study)",
+  "as_of": "2026-12-05",
+  "hard_filters": {
+    "hq_country": "US",
+    "employees_min": 50,
+    "employees_max": 500,
+    "baseline_status": ["CONFIRMED_TYPE_II", "CONFIRMED_TYPE_II_LLM"],
+    "exclude_domains": ["vanta.com", "drata.com", "safebase.io", "conveyor.com", "secureframe.com", "whistic.com", "loopio.com", "responsive.io"]
+  },
+  "weights": {
+    "hiring_fresh_90d": 3,
+    "hiring_91_180d": 2,
+    "hiring_undated_or_older": 1,
+    "regulated_buyer_yes": 2,
+    "regulated_buyer_partial": 1,
+    "extra_framework": 1,
+    "ai_product": 1,
+    "employees_100_500": 1,
+    "questionnaire_incumbent_risk": -1
+  },
+  "tiers": {"P1": 7, "P2": 5},
+  "llm": {
+    "enabled": false,
+    "model": "claude-haiku-5-5",
+    "price_in_per_mtok": 0.10,
+    "price_out_per_mtok": 0.50
+  }
+}

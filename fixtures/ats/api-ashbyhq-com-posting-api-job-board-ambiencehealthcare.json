@@ -1,0 +1,17 @@
+{
+  "_fixture_note": "Reproduces the posting; publishedAt from a16z job board 'Posted Sep 29, 2026'.",
+  "jobs": [
+    {
+      "title": "Senior GRC Analyst",
+      "jobUrl": "https://jobs.ashbyhq.com/ambiencehealthcare/799271c0-dd4b-4075-ab3f-b6d34db6debe",
+      "publishedAt": "2026-09-29T00:00:00Z",
+      "descriptionPlain": "Own Ambience's governance, risk, and compliance program, including SOC 2 audits, PHI governance, vendor and AI-model risk assessments, security control investigations, policy development, risk remediation, customer security questionnaires, and trust."
+    },
+    {
+      "title": "Staff Security Engineer",
+      "jobUrl": "https://jobs.ashbyhq.com/ambiencehealthcare/example",
+      "publishedAt": "2026-11-30T00:00:00Z",
+      "descriptionPlain": "Own application security, cloud security, detection and response."
+    }
+  ]
+}

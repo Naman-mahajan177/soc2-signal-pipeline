@@ -1,0 +1,786 @@
+{
+  "name": "02 Reply triage with Slack approval (SOC 2 pilot)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Reply triage\nEvery reply from the sequencer lands here. Target: handled within **4 US business hours** (deadline shown on each Slack card).\n\n1. **Rules first** (no model cost): bounces and unsubscribes are suppressed across every mailbox of that client; out-of-office replies pause the lead until the return date.\n2. **Claude Haiku** sorts the rest (interested, question, objection, referral, not now, not interested, unclear) and drafts a reply **only from the client's approved claims and answer bank** (`config/clients.json`).\n3. **Checks before Slack:** the quote must be in the reply, the answer key must be approved, the draft must pass the same copy rules as the pre-send gate (no invented numbers, customers, guarantees, links; under 80 words). Anything that fails goes to a person with the reason.\n4. **A person approves in Slack**; only then the reply is sent. Objections with no approved answer go to the client first.\n\n**Setup:** Config (`repo_raw_base`, `sequencer_api_base`), a Header Auth credential for Claude (`x-api-key`), a Slack credential. Point your sequencer's reply webhook at the Production URL with `client_id` in the body or query. The four sequencer calls are disabled until you set its API.",
+        "height": 660,
+        "width": 540,
+        "color": 5
+      },
+      "id": "8763c7a4-5b7d-5528-911c-e03eb2bb2c01",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pilot-reply",
+        "options": {}
+      },
+      "id": "cd110268-8831-50ef-a029-02cd831b46c6",
+      "name": "Reply webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "26a313e7-29d8-5a40-94a0-504abae1c060"
+    },
+    {
+      "parameters": {},
+      "id": "9ec04cca-6c55-5ae6-9a25-b8976dbcb2c9",
+      "name": "Test with sample replies",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Sample replies (test trigger only)\n// Synthetic replies: fictional people and example.com domains, one per route the workflow handles.\nconst base = { client_id: 'qpilot-demo', campaign: 'qpilot-p1-dec', received_at: '2026-12-08T15:20:00Z' };\nconst r = (o) => ({ json: { ...base, ...o } });\nreturn [\n  r({ lead_email: 'dana.reyes@northwind-health.example.com', lead_name: 'Dana Reyes', company: 'Northwind Health AI', subject: 'Re: Northwind Health AI security questionnaires',\n      reply_text: 'Timing is decent, our new GRC hire starts in January. Happy to try it on a hospital questionnaire we finished in October. What do you need from us?\\n\\nOn Mon, Dec 7, 2026 at 9:02 AM Naman wrote:\\n> Hi Dana,\\n> Saw Northwind is hiring...' }),\n  r({ lead_email: 'sam.ortiz@ledgerline.example.com', lead_name: 'Sam Ortiz', company: 'Ledgerline', subject: 'Re: Ledgerline security questionnaires',\n      reply_text: 'Before anything else: what happens to the documents we send you?' }),\n  r({ lead_email: 'li.wei@harborclaims.example.com', lead_name: 'Li Wei', company: 'Harbor Claims', subject: 'Re: Harbor Claims security questionnaires',\n      reply_text: \"We already use Vanta for SOC 2, so I'm not sure we need another tool.\" }),\n  r({ lead_email: 'm.okafor@civicdispatch.example.com', lead_name: 'Maya Okafor', company: 'Civic Dispatch', subject: 'Re: Civic Dispatch security questionnaires',\n      reply_text: \"Legal won't let us share a completed agency questionnaire with a vendor unless there's an NDA in place first.\" }),\n  r({ lead_email: 'tom.becker@quillrisk.example.com', lead_name: 'Tom Becker', company: 'Quill Risk', subject: 'Re: Quill Risk security questionnaires',\n      reply_text: \"Not me, questionnaires sit with Priya Shah, our GRC lead (priya.shah@quillrisk.example.com). Feel free to say I sent you.\" }),\n  r({ lead_email: 'ana.silva@meridianbio.example.com', lead_name: 'Ana Silva', company: 'Meridian Bio AI', subject: 'Re: Meridian Bio AI security questionnaires',\n      reply_text: 'Interesting but we are heads-down until our board meeting. Try me again mid-February.' }),\n  r({ lead_email: 'k.brandt@fernway.example.com', lead_name: 'Kai Brandt', company: 'Fernway', subject: 'Re: Fernway security questionnaires',\n      reply_text: 'Please remove me from your list.' }),\n  r({ lead_email: 'j.park@oakline.example.com', lead_name: 'Jordan Park', company: 'Oakline', subject: 'Automatic reply: Oakline security questionnaires',\n      reply_text: 'Thanks for your email. I am out of the office until January 5 with limited access to email.' }),\n  r({ lead_email: 'mailer-daemon@googlemail.com', lead_name: '', company: 'Brightpath', subject: 'Delivery Status Notification (Failure)',\n      reply_text: \"Address not found. Your message wasn't delivered to ops@brightpath.example.com because the address couldn't be found.\" }),\n];\n"
+      },
+      "id": "a6d1b852-913d-5b53-b28b-0cc6fd1247bf",
+      "name": "Sample replies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "82483601-2243-5a53-93fd-455d32a0506f",
+              "name": "repo_raw_base",
+              "value": "https://raw.githubusercontent.com/Naman-mahajan177/soc2-signal-pipeline/main",
+              "type": "string"
+            },
+            {
+              "id": "49fec977-9224-5d19-afe1-71bf188cafe7",
+              "name": "sequencer_api_base",
+              "value": "https://YOUR-SEQUENCER/api",
+              "type": "string"
+            },
+            {
+              "id": "7915ffba-d85f-5fb0-b187-5fa8fab4793c",
+              "name": "claude_model",
+              "value": "claude-haiku-5-5",
+              "type": "string"
+            },
+            {
+              "id": "d4f546fd-7032-5ece-a6ec-41c915ce1bd2",
+              "name": "claude_price_in_per_mtok",
+              "value": 0.1,
+              "type": "number"
+            },
+            {
+              "id": "4d25213a-08b0-5ee7-9622-cc945482f373",
+              "name": "claude_price_out_per_mtok",
+              "value": 0.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "75c65503-edfa-507f-ab7a-d1f98511cc12",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.repo_raw_base }}/config/clients.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "53c4c45b-ecc3-5dad-a30f-693d738f270b",
+      "name": "Get clients.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- lib_copy_rules: checks shared by the reply drafts (workflow 02) and the pre-send gate (03) ----\n// block = never send; fix = rewrite before sending; warn = a person glances at it.\nconst COPY_RULES = [\n  { id: 'unfilled_merge_field', severity: 'block', rx: /\\{\\{[^}]*\\}\\}|\\[\\[[^\\]]*\\]\\]/ , why: 'merge field left unfilled' },\n  { id: 'guarantee', severity: 'block', rx: /\\bguarantee[sd]?\\b/i, why: 'guaranteed outcome (not allowed by the brief)' },\n  { id: 'outcome_number', severity: 'block', rx: /\\b\\d+(?:\\.\\d+)?\\s?(?:%|percent)|\\b\\d+x\\b|\\b(?:save[sd]?|cut[s]?|reduce[sd]?|faster|fewer)\\b[^.\\n]{0,30}\\b\\d+/i, why: 'numeric outcome claim with no verified source' },\n  { id: 'case_study', severity: 'block', rx: /\\bcase stud(?:y|ies)\\b|\\bcustomers? (?:like|such as|including)\\b|\\btrusted by\\b|\\bused by\\b/i, why: 'customer proof the client has not verified' },\n  { id: 'link', severity: 'fix', rx: /https?:\\/\\/|www\\./i, why: 'link in a cold email (hurts placement on Microsoft)' },\n  { id: 'exclamation', severity: 'warn', rx: /!/, why: 'exclamation mark' },\n  { id: 'spam_word', severity: 'warn', rx: /\\b(free|act now|limited time|risk[- ]free|click here|100% )\\b/i, why: 'common spam-filter phrase' },\n];\n\nfunction wordCount(t) { return (String(t || '').match(/[\\p{L}\\p{N}'’&-]+/gu) || []).length; }\n\n// Returns [{id, severity, why, match}] for a subject + body against shared and client rules.\nfunction lintCopy(subject, body, opts = {}) {\n  const issues = [];\n  const text = `${subject || ''}\\n${body || ''}`;\n  for (const r of COPY_RULES) {\n    if (opts.allowLinks && r.id === 'link') continue;\n    const m = text.match(r.rx);\n    if (m) issues.push({ id: r.id, severity: r.severity, why: r.why, match: m[0] });\n  }\n  for (const p of opts.bannedPhrases || []) {\n    if (text.toLowerCase().includes(p.toLowerCase())) issues.push({ id: 'client_banned_phrase', severity: 'block', why: 'phrase the client has not approved', match: p });\n  }\n  if (opts.maxBodyWords && wordCount(body) > opts.maxBodyWords) issues.push({ id: 'body_length', severity: 'fix', why: `body over ${opts.maxBodyWords} words`, match: `${wordCount(body)} words` });\n  if (opts.maxSubjectWords && subject !== undefined) {\n    const subj = String(subject).replace(/^(re|fwd?):\\s*/i, '');\n    if (wordCount(subj) > opts.maxSubjectWords) issues.push({ id: 'subject_length', severity: 'fix', why: `subject over ${opts.maxSubjectWords} words`, match: `${wordCount(subj)} words` });\n  }\n  return issues;\n}\n\n// Adds n business hours (Mon-Fri, startHour-endHour) in a fixed UTC offset; returns ISO string.\nfunction addBusinessHours(iso, hours, utcOffsetHours = -5, startHour = 9, endHour = 18) {\n  let t = new Date(Date.parse(iso) + utcOffsetHours * 3600000); // shift to local wall clock, read with getUTC*\n  let left = hours * 60;\n  const open = (d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5;\n  while (left > 0) {\n    const h = t.getUTCHours() + t.getUTCMinutes() / 60;\n    if (!open(t) || h >= endHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, startHour)); continue; }\n    if (h < startHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), startHour)); continue; }\n    const step = Math.min(left, Math.round((endHour - h) * 60));\n    t = new Date(t.getTime() + step * 60000); left -= step;\n  }\n  return new Date(t.getTime() - utcOffsetHours * 3600000).toISOString();\n}\n\n// Next two business-day slots (11:00 and 14:00 local) at least one business day out.\nfunction nextSlots(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  let d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const slots = [];\n  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\n  while (slots.length < 2) {\n    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));\n    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;\n    slots.push(`${names[d.getUTCDay()]} at ${slots.length === 0 ? '11am' : '2pm'} ${tzLabel}`);\n  }\n  return slots;\n}\n\n// \"Tue 2:20pm ET\" from an ISO time, for Slack.\nfunction localLabel(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  const d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, '0');\n  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${((h + 11) % 12) + 1}:${m}${h < 12 ? 'am' : 'pm'} ${tzLabel}`;\n}\n\n// Node: Normalize and pre-sort\n// 1) Maps the sequencer's reply payload to one shape. 2) Strips quoted history.\n// 3) Sorts the cheap, certain cases with rules (bounce, out of office, unsubscribe) so Claude only sees real replies.\nconst doc = $('Get clients.json').first().json;\nconst MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];\n\nfunction stripQuoted(t) {\n  const cut = String(t || '').search(/^\\s*On .{0,200}wrote:\\s*$|^\\s*>|^-{2,}\\s*Original Message|^From:\\s/im);\n  return (cut >= 0 ? t.slice(0, cut) : t).trim();\n}\nfunction returnDate(text, receivedIso) {\n  const m = text.match(/\\b(?:until|back on|back|returning(?: on)?|return(?:ing)? on)\\s+(?:[A-Za-z]+day,?\\s+)?(?:(\\d{1,2})\\s+([A-Za-z]+)|([A-Za-z]+)\\s+(\\d{1,2}))(?:st|nd|rd|th)?\\b/i);\n  if (!m) return '';\n  const day = parseInt(m[1] || m[4], 10), mon = MONTHS.findIndex(x => x.startsWith(String(m[2] || m[3]).toLowerCase().slice(0, 3)));\n  if (mon < 0 || !day) return '';\n  const rec = new Date(receivedIso);\n  let y = rec.getUTCFullYear();\n  if (Date.UTC(y, mon, day) < rec.getTime() - 86400000) y++;   // \"until January 5\" sent in December\n  return new Date(Date.UTC(y, mon, day)).toISOString().slice(0, 10);\n}\n\nconst out = [];\nfor (const it of $('Config').all()) {\n  const raw = (it.json.body && typeof it.json.body === 'object') ? it.json.body : it.json;   // webhook payload sits in body\n  const client_id = raw.client_id || raw.clientId || (it.json.query || {}).client_id || '';\n  const client = doc.clients[client_id];\n  const received_at = raw.received_at || raw.timestamp || raw.event_timestamp || new Date().toISOString();\n  const r = {\n    client_id, client_name: client ? client.name : '', campaign: raw.campaign || raw.campaign_name || '',\n    lead_email: String(raw.lead_email || raw.from_email || raw.email || raw.from || '').toLowerCase(),\n    lead_name: raw.lead_name || [raw.first_name, raw.last_name].filter(Boolean).join(' ') || '',\n    company: raw.company || raw.company_name || '',\n    subject: raw.subject || '', received_at, thread_id: raw.thread_id || raw.message_id || '',\n    reply_text: stripQuoted(raw.reply_text || raw.text || raw.body_text || raw.reply || ''),\n    slack_channel: client ? client.slack_channel : doc.agency.slack_channel,\n  };\n  r.respond_by = client ? addBusinessHours(received_at, client.reply_sla_business_hours, client.utc_offset_hours) : '';\n  const t = `${r.subject}\\n${r.reply_text}`;\n  const timing = /\\b(until|after|in (?:january|february|march|q[1-4])|next (?:week|month|quarter|year)|later)\\b/i.test(r.reply_text);\n  if (!client) { r.category = 'unknown_client'; r.route = 'review'; }\n  else if (/mailer-daemon|postmaster/i.test(r.lead_email) || /undeliver|delivery status notification|mail delivery (?:failed|subsystem)|returned mail|address not found/i.test(t)) {\n    r.category = 'bounce'; r.route = 'suppress';\n    r.bounced_address = (r.reply_text.match(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/) || [''])[0].toLowerCase();\n  }\n  else if (/automatic reply|auto[- ]?reply|out of (?:the )?office/i.test(r.subject) || /\\bout of (?:the )?office\\b|\\bon (?:parental |annual |medical )?leave\\b|limited access to (?:my )?email|\\bI am (?:currently )?away\\b/i.test(r.reply_text)) {\n    r.category = 'out_of_office'; r.route = 'pause';\n    r.pause_until = returnDate(r.reply_text, received_at) || new Date(Date.parse(received_at) + 7 * 86400000).toISOString().slice(0, 10);\n  }\n  else if (!timing && /\\b(unsubscribe|remove me|take me off|stop (?:emailing|contacting|sending)|do not (?:contact|email)|don'?t (?:contact|email))\\b/i.test(r.reply_text)) {\n    r.category = 'unsubscribe'; r.route = 'suppress';\n  }\n  else { r.needs_llm = true; }\n  r.needs_llm = !!r.needs_llm;\n  if (r.route === 'suppress') r.slack_text = `:no_entry: *${r.category}* from ${r.bounced_address || r.lead_email} (${r.company || 'unknown company'}): suppressed across every ${r.client_name || client_id} mailbox. No reply sent.`;\n  if (r.route === 'pause') r.slack_text = `:zzz: Out of office: ${r.lead_name || r.lead_email} (${r.company}) paused until ${r.pause_until}.`;\n  if (r.route === 'review') r.slack_text = `:warning: Reply for unknown client \"${client_id}\" from ${r.lead_email}. Map the campaign to a client in config/clients.json.`;\n  out.push({ json: r });\n}\nreturn out;\n"
+      },
+      "id": "efae16a1-58f8-527e-9ce9-d098dd0114e3",
+      "name": "Normalize and pre-sort",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "abe19f7a-b120-50df-905b-9cfd57380d97",
+              "leftValue": "={{ $json.needs_llm }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "534309a5-327f-51cc-bc47-289c22bbb9b6",
+      "name": "Needs Claude?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- lib_copy_rules: checks shared by the reply drafts (workflow 02) and the pre-send gate (03) ----\n// block = never send; fix = rewrite before sending; warn = a person glances at it.\nconst COPY_RULES = [\n  { id: 'unfilled_merge_field', severity: 'block', rx: /\\{\\{[^}]*\\}\\}|\\[\\[[^\\]]*\\]\\]/ , why: 'merge field left unfilled' },\n  { id: 'guarantee', severity: 'block', rx: /\\bguarantee[sd]?\\b/i, why: 'guaranteed outcome (not allowed by the brief)' },\n  { id: 'outcome_number', severity: 'block', rx: /\\b\\d+(?:\\.\\d+)?\\s?(?:%|percent)|\\b\\d+x\\b|\\b(?:save[sd]?|cut[s]?|reduce[sd]?|faster|fewer)\\b[^.\\n]{0,30}\\b\\d+/i, why: 'numeric outcome claim with no verified source' },\n  { id: 'case_study', severity: 'block', rx: /\\bcase stud(?:y|ies)\\b|\\bcustomers? (?:like|such as|including)\\b|\\btrusted by\\b|\\bused by\\b/i, why: 'customer proof the client has not verified' },\n  { id: 'link', severity: 'fix', rx: /https?:\\/\\/|www\\./i, why: 'link in a cold email (hurts placement on Microsoft)' },\n  { id: 'exclamation', severity: 'warn', rx: /!/, why: 'exclamation mark' },\n  { id: 'spam_word', severity: 'warn', rx: /\\b(free|act now|limited time|risk[- ]free|click here|100% )\\b/i, why: 'common spam-filter phrase' },\n];\n\nfunction wordCount(t) { return (String(t || '').match(/[\\p{L}\\p{N}'’&-]+/gu) || []).length; }\n\n// Returns [{id, severity, why, match}] for a subject + body against shared and client rules.\nfunction lintCopy(subject, body, opts = {}) {\n  const issues = [];\n  const text = `${subject || ''}\\n${body || ''}`;\n  for (const r of COPY_RULES) {\n    if (opts.allowLinks && r.id === 'link') continue;\n    const m = text.match(r.rx);\n    if (m) issues.push({ id: r.id, severity: r.severity, why: r.why, match: m[0] });\n  }\n  for (const p of opts.bannedPhrases || []) {\n    if (text.toLowerCase().includes(p.toLowerCase())) issues.push({ id: 'client_banned_phrase', severity: 'block', why: 'phrase the client has not approved', match: p });\n  }\n  if (opts.maxBodyWords && wordCount(body) > opts.maxBodyWords) issues.push({ id: 'body_length', severity: 'fix', why: `body over ${opts.maxBodyWords} words`, match: `${wordCount(body)} words` });\n  if (opts.maxSubjectWords && subject !== undefined) {\n    const subj = String(subject).replace(/^(re|fwd?):\\s*/i, '');\n    if (wordCount(subj) > opts.maxSubjectWords) issues.push({ id: 'subject_length', severity: 'fix', why: `subject over ${opts.maxSubjectWords} words`, match: `${wordCount(subj)} words` });\n  }\n  return issues;\n}\n\n// Adds n business hours (Mon-Fri, startHour-endHour) in a fixed UTC offset; returns ISO string.\nfunction addBusinessHours(iso, hours, utcOffsetHours = -5, startHour = 9, endHour = 18) {\n  let t = new Date(Date.parse(iso) + utcOffsetHours * 3600000); // shift to local wall clock, read with getUTC*\n  let left = hours * 60;\n  const open = (d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5;\n  while (left > 0) {\n    const h = t.getUTCHours() + t.getUTCMinutes() / 60;\n    if (!open(t) || h >= endHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, startHour)); continue; }\n    if (h < startHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), startHour)); continue; }\n    const step = Math.min(left, Math.round((endHour - h) * 60));\n    t = new Date(t.getTime() + step * 60000); left -= step;\n  }\n  return new Date(t.getTime() - utcOffsetHours * 3600000).toISOString();\n}\n\n// Next two business-day slots (11:00 and 14:00 local) at least one business day out.\nfunction nextSlots(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  let d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const slots = [];\n  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\n  while (slots.length < 2) {\n    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));\n    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;\n    slots.push(`${names[d.getUTCDay()]} at ${slots.length === 0 ? '11am' : '2pm'} ${tzLabel}`);\n  }\n  return slots;\n}\n\n// \"Tue 2:20pm ET\" from an ISO time, for Slack.\nfunction localLabel(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  const d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, '0');\n  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${((h + 11) % 12) + 1}:${m}${h < 12 ? 'am' : 'pm'} ${tzLabel}`;\n}\n\n// Node: Build Claude request\n// The prompt carries the client's approved claims and answer bank, so the model can only reuse approved wording.\nconst cfg = $('Config').first().json;\nconst doc = $('Get clients.json').first().json;\nreturn $input.all().map(({ json: r }) => {\n  const c = doc.clients[r.client_id];\n  const bank = Object.entries(c.answer_bank || {}).filter(([, v]) => v.approved).map(([k, v]) => `- ${k}: ${v.text}`).join('\\n') || '(empty)';\n  const system = [\n    `You triage replies to a cold email campaign run for a client: ${c.name}.`,\n    `Approved product claims (the only claims you may make):\\n${c.approved_claims.map(x => `- ${x}`).join('\\n')}`,\n    `Approved answer bank (key: text):\\n${bank}`,\n    'Categories: interested (wants the pilot, a call or next steps), question (asks about the product or pilot), objection (pushback or a condition),',\n    'referral (points to another person), not_now (timing), not_interested (declines), unclear.',\n    'Rules:',\n    '1. evidence_quote must be copied word for word from the reply.',\n    '2. For question or objection: set answer_key to the answer bank key that answers it fully, or null if none does. Never write a new answer.',\n    '3. draft_reply: plain text, under 80 words, first name greeting, no links, no numbers about results, no customer names, nothing outside the approved claims and answer bank.',\n    '   interested: confirm what we need (use what_we_need) and offer {slot_1} or {slot_2} for 20 minutes. question/objection with answer_key: use that text, then one short question.',\n    '   referral: thank them, say you will reach out to the person. not_now: acknowledge and say you will write again around the date they gave.',\n    '   not_interested, unclear, or question/objection with answer_key null: draft_reply is \"\".',\n    `4. Sign the draft as ${c.sender_name}.`,\n    'Return only JSON: {\"category\": \"...\", \"answer_key\": \"...\"|null, \"referral\": {\"name\": \"...\", \"email\": \"...\"}|null, \"follow_up_after\": \"YYYY-MM-DD\"|null, \"evidence_quote\": \"...\", \"draft_reply\": \"...\"}',\n  ].join('\\n');\n  const user = `Reply received ${r.received_at} from ${r.lead_name || r.lead_email} at ${r.company}.\\nSubject: ${r.subject}\\n---\\n${r.reply_text}\\n---`;\n  return { json: { ...r, claude_request: { model: cfg.claude_model, max_tokens: 600, system, messages: [{ role: 'user', content: user }] } } };\n});\n"
+      },
+      "id": "1f9dc1c4-8b3e-514a-b1e8-fc0f6da6448d",
+      "name": "Build Claude request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claude_request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "468f4feb-47ea-5f9e-af99-272026a2d7af",
+      "name": "Claude: classify and draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- lib_copy_rules: checks shared by the reply drafts (workflow 02) and the pre-send gate (03) ----\n// block = never send; fix = rewrite before sending; warn = a person glances at it.\nconst COPY_RULES = [\n  { id: 'unfilled_merge_field', severity: 'block', rx: /\\{\\{[^}]*\\}\\}|\\[\\[[^\\]]*\\]\\]/ , why: 'merge field left unfilled' },\n  { id: 'guarantee', severity: 'block', rx: /\\bguarantee[sd]?\\b/i, why: 'guaranteed outcome (not allowed by the brief)' },\n  { id: 'outcome_number', severity: 'block', rx: /\\b\\d+(?:\\.\\d+)?\\s?(?:%|percent)|\\b\\d+x\\b|\\b(?:save[sd]?|cut[s]?|reduce[sd]?|faster|fewer)\\b[^.\\n]{0,30}\\b\\d+/i, why: 'numeric outcome claim with no verified source' },\n  { id: 'case_study', severity: 'block', rx: /\\bcase stud(?:y|ies)\\b|\\bcustomers? (?:like|such as|including)\\b|\\btrusted by\\b|\\bused by\\b/i, why: 'customer proof the client has not verified' },\n  { id: 'link', severity: 'fix', rx: /https?:\\/\\/|www\\./i, why: 'link in a cold email (hurts placement on Microsoft)' },\n  { id: 'exclamation', severity: 'warn', rx: /!/, why: 'exclamation mark' },\n  { id: 'spam_word', severity: 'warn', rx: /\\b(free|act now|limited time|risk[- ]free|click here|100% )\\b/i, why: 'common spam-filter phrase' },\n];\n\nfunction wordCount(t) { return (String(t || '').match(/[\\p{L}\\p{N}'’&-]+/gu) || []).length; }\n\n// Returns [{id, severity, why, match}] for a subject + body against shared and client rules.\nfunction lintCopy(subject, body, opts = {}) {\n  const issues = [];\n  const text = `${subject || ''}\\n${body || ''}`;\n  for (const r of COPY_RULES) {\n    if (opts.allowLinks && r.id === 'link') continue;\n    const m = text.match(r.rx);\n    if (m) issues.push({ id: r.id, severity: r.severity, why: r.why, match: m[0] });\n  }\n  for (const p of opts.bannedPhrases || []) {\n    if (text.toLowerCase().includes(p.toLowerCase())) issues.push({ id: 'client_banned_phrase', severity: 'block', why: 'phrase the client has not approved', match: p });\n  }\n  if (opts.maxBodyWords && wordCount(body) > opts.maxBodyWords) issues.push({ id: 'body_length', severity: 'fix', why: `body over ${opts.maxBodyWords} words`, match: `${wordCount(body)} words` });\n  if (opts.maxSubjectWords && subject !== undefined) {\n    const subj = String(subject).replace(/^(re|fwd?):\\s*/i, '');\n    if (wordCount(subj) > opts.maxSubjectWords) issues.push({ id: 'subject_length', severity: 'fix', why: `subject over ${opts.maxSubjectWords} words`, match: `${wordCount(subj)} words` });\n  }\n  return issues;\n}\n\n// Adds n business hours (Mon-Fri, startHour-endHour) in a fixed UTC offset; returns ISO string.\nfunction addBusinessHours(iso, hours, utcOffsetHours = -5, startHour = 9, endHour = 18) {\n  let t = new Date(Date.parse(iso) + utcOffsetHours * 3600000); // shift to local wall clock, read with getUTC*\n  let left = hours * 60;\n  const open = (d) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5;\n  while (left > 0) {\n    const h = t.getUTCHours() + t.getUTCMinutes() / 60;\n    if (!open(t) || h >= endHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, startHour)); continue; }\n    if (h < startHour) { t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), startHour)); continue; }\n    const step = Math.min(left, Math.round((endHour - h) * 60));\n    t = new Date(t.getTime() + step * 60000); left -= step;\n  }\n  return new Date(t.getTime() - utcOffsetHours * 3600000).toISOString();\n}\n\n// Next two business-day slots (11:00 and 14:00 local) at least one business day out.\nfunction nextSlots(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  let d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const slots = [];\n  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\n  while (slots.length < 2) {\n    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));\n    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;\n    slots.push(`${names[d.getUTCDay()]} at ${slots.length === 0 ? '11am' : '2pm'} ${tzLabel}`);\n  }\n  return slots;\n}\n\n// \"Tue 2:20pm ET\" from an ISO time, for Slack.\nfunction localLabel(iso, utcOffsetHours = -5, tzLabel = 'ET') {\n  const d = new Date(Date.parse(iso) + utcOffsetHours * 3600000);\n  const h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, '0');\n  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${((h + 11) % 12) + 1}:${m}${h < 12 ? 'am' : 'pm'} ${tzLabel}`;\n}\n\n// Node: Check Claude output\n// Nothing the model writes reaches Slack unchecked: the quote must exist in the reply, the answer must come\n// from the approved bank, and the draft must pass the same copy rules as the pre-send gate.\nconst cfg = $('Config').first().json;\nconst doc = $('Get clients.json').first().json;\nconst CATS = ['interested', 'question', 'objection', 'referral', 'not_now', 'not_interested', 'unclear'];\nconst norm = (s) => String(s || '').toLowerCase().replace(/[’‘]/g, \"'\").replace(/\\s+/g, ' ').trim();\n\nreturn $input.all().map((it, i) => {\n  const r = { ...$('Build Claude request').itemMatching(i).json };\n  delete r.claude_request;\n  const c = doc.clients[r.client_id];\n  const res = it.json;\n  const problems = [];\n  let out = null;\n  if (res.error) problems.push(`Claude call failed: ${res.error.message || res.error}`);\n  else {\n    const text = ((res.content || []).find(b => b.type === 'text') || {}).text || '';\n    try { out = JSON.parse(text.replace(/^```(?:json)?\\s*|\\s*```$/g, '')); } catch (e) { problems.push('model output was not JSON'); }\n    const u = res.usage || {};\n    r.claude_tokens = { input: u.input_tokens || 0, output: u.output_tokens || 0 };\n    r.claude_cost_usd = +(((u.input_tokens || 0) * cfg.claude_price_in_per_mtok + (u.output_tokens || 0) * cfg.claude_price_out_per_mtok) / 1e6).toFixed(6);\n  }\n  if (out) {\n    if (!CATS.includes(out.category)) problems.push(`unknown category \"${out.category}\"`);\n    if (!out.evidence_quote || !norm(r.reply_text).includes(norm(out.evidence_quote))) problems.push('evidence quote is not in the reply');\n    const bankEntry = out.answer_key ? (c.answer_bank || {})[out.answer_key] : null;\n    if (out.answer_key && !(bankEntry && bankEntry.approved)) problems.push(`answer key \"${out.answer_key}\" is not an approved answer`);\n    let draft = String(out.draft_reply || '');\n    const slots = nextSlots(r.received_at, c.utc_offset_hours, c.tz_label);\n    draft = draft.replace(/\\{slot_1\\}/g, slots[0]).replace(/\\{slot_2\\}/g, slots[1]);\n    if (draft) {\n      const issues = lintCopy('', draft, { maxBodyWords: c.max_body_words, bannedPhrases: c.banned_phrases })\n        .filter(x => x.severity !== 'warn');\n      for (const x of issues) problems.push(`draft: ${x.why} (\"${x.match}\")`);\n    }\n    Object.assign(r, { category: out.category, answer_key: out.answer_key || null, referral: out.referral || null,\n      follow_up_after: out.follow_up_after || null, evidence_quote: out.evidence_quote || '', draft_reply: draft, draft_words: wordCount(draft) });\n  }\n  // Route\n  const answered = r.answer_key && !problems.length;\n  if (problems.length) { r.route = 'review'; r.review_reason = problems.join('; '); }\n  else if (r.category === 'interested' || r.category === 'referral' || r.category === 'not_now') r.route = 'approve';\n  else if ((r.category === 'question' || r.category === 'objection') && answered) r.route = 'approve';\n  else if (r.category === 'question' || r.category === 'objection') { r.route = 'review'; r.review_reason = 'no approved answer: the client decides what we say'; }\n  else if (r.category === 'not_interested') r.route = 'suppress';\n  else { r.route = 'review'; r.review_reason = 'reply is unclear'; }\n  if (r.route === 'approve' && !r.draft_reply) { r.route = 'review'; r.review_reason = 'no draft returned'; }\n\n  const quoted = r.reply_text.length > 400 ? r.reply_text.slice(0, 400) + '…' : r.reply_text;\n  const head = `*${r.lead_name || r.lead_email}* (${r.company}) · ${r.category} · respond by ${localLabel(r.respond_by, c.utc_offset_hours, c.tz_label)}`;\n  if (r.route === 'approve') {\n    const extra = [r.referral && r.referral.email ? `New contact to add: ${r.referral.name} <${r.referral.email}> (run it through the pre-send gate)` : '',\n      r.follow_up_after ? `Follow up after ${r.follow_up_after}` : '', r.answer_key ? `Answer bank: ${r.answer_key}` : ''].filter(Boolean).join(' · ');\n    r.slack_text = `${head}\\n>${quoted.replace(/\\n/g, '\\n>')}\\n*Draft* (${r.draft_words} words, checks passed):\\n\\`\\`\\`${r.draft_reply}\\`\\`\\`\\n${extra ? extra + '\\n' : ''}Approve to send from the original mailbox.`;\n  } else if (r.route === 'review') {\n    r.slack_text = `:large_yellow_circle: ${head}\\n>${quoted.replace(/\\n/g, '\\n>')}\\n*Needs a person:* ${r.review_reason}. No reply drafted.`;\n  } else if (r.route === 'suppress') {\n    r.slack_text = `:no_entry: ${r.lead_name || r.lead_email} (${r.company}) declined: suppressed for this client. No reply sent.`;\n  }\n  return { json: r };\n});\n"
+      },
+      "id": "76629dbf-bb50-508a-92a6-c793aa63e679",
+      "name": "Check Claude output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "bc3609cb-257c-5989-8c52-efb64aba2a66",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "408dcec2-dadb-574a-ad14-763d8ff4266b",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "2ceee11c-1c29-5469-9993-fd632b6a3654",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "51a07fcd-2299-540b-9a28-0b2af45798ed",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "suppress",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "suppress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "48a6f7f1-466f-56e6-b031-cadb890f1442",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "pause",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pause"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "011bc698-1fac-526a-887f-7f2ed51e3172",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2200,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.slack_channel }}"
+        },
+        "message": "={{ $json.slack_text }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve and send",
+            "disapproveLabel": "Hold"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 3,
+              "resumeUnit": "hours"
+            }
+          }
+        }
+      },
+      "id": "8443e49b-d48b-5e1b-aaee-4da9de9f5348",
+      "name": "Ask for approval in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2440,
+        -80
+      ],
+      "webhookId": "6c8db9e7-df1e-5d5e-8ac4-f965021926cb"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5d347216-b091-5722-969b-6af39927198a",
+              "leftValue": "={{ $json.data && $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e79de578-5a46-591a-97ff-7cad765a905e",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2660,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Build sequencer reply\n// Runs only for drafts a person approved in Slack. Output is the request body for the sequencer's reply endpoint.\nreturn $input.all().map((it, i) => {\n  const r = $('Merge').itemMatching(i).json;\n  return { json: { action: 'send_reply', client_id: r.client_id, lead_email: r.lead_email, thread_id: r.thread_id, campaign: r.campaign,\n    subject: r.subject.startsWith('Re:') ? r.subject : `Re: ${r.subject}`, body: r.draft_reply,\n    pause_until: r.follow_up_after || null, approved_at: (it.json.data || {}).respondedAt || new Date().toISOString() } };\n});\n"
+      },
+      "id": "01012df2-3579-5e20-b3d6-815e61580cd5",
+      "name": "Build sequencer reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.sequencer_api_base }}/reply",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "6472a815-e5ba-53dd-b3bd-4ae7c42439da",
+      "name": "Sequencer: send reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        -160
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Merge').item.json.slack_channel }}"
+        },
+        "text": "=:hand: Not approved (held or no answer in 3 hours): reply to {{ $('Merge').item.json.lead_name || $('Merge').item.json.lead_email }} ({{ $('Merge').item.json.company }}) manually. Deadline: {{ $('Merge').item.json.respond_by }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "52fdd8c5-f3bb-5b72-872b-72f4fc1e9190",
+      "name": "Post: held for manual reply",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2880,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.slack_channel }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "f13bb569-2360-5220-9df6-53e7cdc64575",
+      "name": "Post: needs a person",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2440,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.sequencer_api_base }}/suppress",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ client_id: $json.client_id, email: $json.bounced_address || $json.lead_email, scope: 'all_client_mailboxes', reason: $json.category }) }}",
+        "options": {}
+      },
+      "id": "578463e2-fb92-5cae-8994-985691098ea2",
+      "name": "Sequencer: suppress lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        280
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.slack_channel }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "94d57491-90f0-57da-923a-02f1250257ab",
+      "name": "Post: suppression note",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2660,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.sequencer_api_base }}/pause",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ client_id: $json.client_id, email: $json.lead_email, resume_on: $json.pause_until }) }}",
+        "options": {}
+      },
+      "id": "db92bf2a-9540-55b6-9c60-d1a673918960",
+      "name": "Sequencer: pause lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        440
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Reply webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test with sample replies": {
+      "main": [
+        [
+          {
+            "node": "Sample replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample replies": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get clients.json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get clients.json": {
+      "main": [
+        [
+          {
+            "node": "Normalize and pre-sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize and pre-sort": {
+      "main": [
+        [
+          {
+            "node": "Needs Claude?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Claude?": {
+      "main": [
+        [
+          {
+            "node": "Build Claude request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Build Claude request": {
+      "main": [
+        [
+          {
+            "node": "Claude: classify and draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: classify and draft": {
+      "main": [
+        [
+          {
+            "node": "Check Claude output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Claude output": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Ask for approval in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post: needs a person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sequencer: suppress lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sequencer: pause lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sequencer: suppress lead": {
+      "main": [
+        [
+          {
+            "node": "Post: suppression note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for approval in Slack": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Build sequencer reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post: held for manual reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build sequencer reply": {
+      "main": [
+        [
+          {
+            "node": "Sequencer: send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,70 @@
+[suppress] :no_entry: *unsubscribe* from k.brandt@fernway.example.com (Fernway): suppressed across every Security questionnaire automation (case client) mailbox. No reply sent.
+
+[pause] :zzz: Out of office: Jordan Park (Oakline) paused until 2027-01-05.
+
+[suppress] :no_entry: *bounce* from ops@brightpath.example.com (Brightpath): suppressed across every Security questionnaire automation (case client) mailbox. No reply sent.
+
+[approve] *Dana Reyes* (Northwind Health AI) · interested · respond by Tue 2:20pm ET
+>Timing is decent, our new GRC hire starts in January. Happy to try it on a hospital questionnaire we finished in October. What do you need from us?
+*Draft* (47 words, checks passed):
+```Hi Dana,
+
+Great. We need one questionnaire you have already completed, plus the documents your team used to answer it: SOC 2 report, policies, past questionnaires. Nothing tied to a live deal.
+
+Does Wednesday at 11am ET or Thursday at 2pm ET work for 20 minutes?
+
+Naman```
+Answer bank: what_we_need
+Approve to send from the original mailbox.
+
+[approve] *Sam Ortiz* (Ledgerline) · question · respond by Tue 2:20pm ET
+>Before anything else: what happens to the documents we send you?
+*Draft* (39 words, checks passed):
+```Hi Sam,
+
+For the pilot we only work from the documents you choose to share, every drafted answer cites the source it came from, and your team approves each answer.
+
+Want to pick a questionnaire from last quarter?
+
+Naman```
+Answer bank: data_handling
+Approve to send from the original mailbox.
+
+[approve] *Li Wei* (Harbor Claims) · objection · respond by Tue 2:20pm ET
+>We already use Vanta for SOC 2, so I'm not sure we need another tool.
+*Draft* (40 words, checks passed):
+```Hi Li,
+
+Makes sense. The pilot is a side-by-side check against what you already use: we draft one questionnaire you have already finished, and you compare it with your approved answers.
+
+Worth a look on one from last quarter?
+
+Naman```
+Answer bank: already_have_grc_platform
+Approve to send from the original mailbox.
+
+[review] :large_yellow_circle: *Maya Okafor* (Civic Dispatch) · objection · respond by Tue 2:20pm ET
+>Legal won't let us share a completed agency questionnaire with a vendor unless there's an NDA in place first.
+*Needs a person:* no approved answer: the client decides what we say. No reply drafted.
+
+[approve] *Tom Becker* (Quill Risk) · referral · respond by Tue 2:20pm ET
+>Not me, questionnaires sit with Priya Shah, our GRC lead (priya.shah@quillrisk.example.com). Feel free to say I sent you.
+*Draft* (19 words, checks passed):
+```Hi Tom,
+
+Thanks, that helps. I will reach out to Priya and mention you pointed me her way.
+
+Naman```
+New contact to add: Priya Shah <priya.shah@quillrisk.example.com> (run it through the pre-send gate)
+Approve to send from the original mailbox.
+
+[approve] *Ana Silva* (Meridian Bio AI) · not_now · respond by Tue 2:20pm ET
+>Interesting but we are heads-down until our board meeting. Try me again mid-February.
+*Draft* (10 words, checks passed):
+```Hi Ana,
+
+Understood. I will write again in mid-February.
+
+Naman```
+Follow up after 2027-02-15
+Approve to send from the original mailbox.

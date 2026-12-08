@@ -1,0 +1,31 @@
+*Pre-send gate, Security questionnaire automation (case client), 2026-12-05*: 7 contacts · PASS 0 · FIX 0 · HOLD 5 · BLOCK 2
+:no_entry: *Test Row A*, synthetic test row (Tennr) · 21 words
+    • BLOCK account: account excluded: headcount unknown; baseline not met (TYPE_UNSTATED)
+    • BLOCK account: SOC 2 baseline not met (TYPE_UNSTATED)
+    • HOLD account: review flag open: baseline needs human read
+    • BLOCK copy: guaranteed outcome (not allowed by the brief) ("guarantee")
+    • BLOCK copy: numeric outcome claim with no verified source ("saves 20")
+    • BLOCK copy: customer proof the client has not verified ("Customers like")
+    • FIX copy: link in a cold email (hurts placement on Microsoft) ("https://")
+:no_entry: *Test Row B*, synthetic test row (Notable, P2) · 79 words
+    • FIX contact: role address (info@): find the named owner
+    • HOLD contact: catch-all domain: held until a safer address or a manual check
+    • FIX copy: subject over 4 words ("9 words")
+    • BLOCK copy: greets "Pat" but the contact is Test
+:double_vertical_bar: *Alex Montgomery*, Co-Founder & CTO (GovWorx, P1) · 79 words
+    • HOLD contact: no verified email yet
+:double_vertical_bar: *Gabor Tokaji*, VP Security & CloudOps (Hi Marley, P1) · 76 words
+    • HOLD account: review flag open: headcount sources disagree: Built In lists 120
+    • HOLD contact: no verified email yet
+:double_vertical_bar: *John Willett*, COO (Rogo, P1) · 68 words
+    • HOLD account: review flag open: headcount sources disagree: Contrary Research lists 193 (Jul 2026)
+    • HOLD contact: no verified email yet
+    • FIX signal: "GRC Analyst" was posted 122 days ago (limit 90): confirm it is still open or use the no-signal line
+:double_vertical_bar: *Nikhil Buduma*, CEO (Ambience Healthcare, P1) · 73 words
+    • HOLD account: review flag open: headcount sources disagree: a16z job board lists 201-500
+    • HOLD contact: no verified email yet
+:double_vertical_bar: *Aabhas Sharma*, President & CTO (Hebbia, P2) · 69 words
+    • HOLD account: review flag open: headcount sources disagree: Built In lists 120; hiring signal date unverified
+    • HOLD cross-client: account is also in an active campaign for Second client (demo, shows cross-client collision checks); agree who owns it first
+    • HOLD contact: no verified email yet
+    • FIX signal: hiring date unverified for "Senior GRC Analyst": confirm the role is open or use the no-signal line

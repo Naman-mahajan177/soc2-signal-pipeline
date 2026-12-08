@@ -1,0 +1,434 @@
+{
+  "name": "01 Account signal watcher (SOC 2 pilot)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Account signal watcher\nRe-reads every watched account each weekday morning and posts **only what changed** since the last pipeline run:\n\n- **New hiring signal** on Greenhouse, Lever or Ashby, with the new score and tier\n- **Signal gone** (role closed) or **aged** past 90 or 180 days, with the tier it drops to\n- **Newly eligible**: an excluded account's own page now states SOC 2 Type II\n- **Baseline lost** or **page unreadable** for an account already in sequence\n\nSame classifier and scoring rules as the Python pipeline (`qpilot/`), ported to JavaScript and parity-tested on every fixture. Weights come from `config/scoring.json`, so client rule changes need no edit here.\n\n**Setup:** set `repo_raw_base` in Config, pick a Slack credential. Optional `fetch_proxy` (e.g. a scraping API URL with `{url}`) for script-rendered trust pages.\n\nQuiet days post nothing. Each change alerts once (Remove Duplicates keeps history).",
+        "height": 600,
+        "width": 520,
+        "color": 5
+      },
+      "id": "36130749-56f2-5e6e-8964-707290586095",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7e0895cf-5974-5c32-b911-07c3440b862f",
+      "name": "Run now (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "cd43ba96-08b6-5f2c-887b-b6fc09142f52",
+      "name": "Weekdays 7:30am ET",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "82483601-2243-5a53-93fd-455d32a0506f",
+              "name": "repo_raw_base",
+              "value": "https://raw.githubusercontent.com/Naman-mahajan177/soc2-signal-pipeline/main",
+              "type": "string"
+            },
+            {
+              "id": "3e1d534f-d695-55d8-ae0f-32059850bd70",
+              "name": "as_of",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "227847ce-faf5-51c6-a9e7-8cee3b858c17",
+              "name": "slack_channel",
+              "value": "#pilot-signals",
+              "type": "string"
+            },
+            {
+              "id": "818f696e-26ee-5ef1-80aa-a1b0cb668f83",
+              "name": "fetch_proxy",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7f876a1e-e4b2-55b6-a073-013b8a49fc86",
+              "name": "greenhouse_api",
+              "value": "https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true",
+              "type": "string"
+            },
+            {
+              "id": "77ce7a6f-8089-5d12-aafb-fa1636f4f95a",
+              "name": "lever_api",
+              "value": "https://api.lever.co/v0/postings/{board}?mode=json",
+              "type": "string"
+            },
+            {
+              "id": "00f15c78-e538-53b2-b0d6-e59a724be3ad",
+              "name": "ashby_api",
+              "value": "https://api.ashbyhq.com/posting-api/job-board/{board}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "64c34d76-ae17-5ad3-8a1a-fc4124922d8e",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.repo_raw_base }}/data/accounts_input.csv",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "csv"
+            }
+          }
+        }
+      },
+      "id": "4983d776-6295-55cb-95bc-fb0e56979281",
+      "name": "Get accounts_input.csv",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.repo_raw_base }}/outputs/accounts_scored.csv",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "csv"
+            }
+          }
+        }
+      },
+      "id": "b0270326-5e99-53c6-bea8-fd32ed0d82d4",
+      "name": "Get accounts_scored.csv",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.repo_raw_base }}/config/scoring.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "2e751ae6-dd0b-50d4-a3f0-1cfbe7289722",
+      "name": "Get scoring.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- lib_csv: RFC 4180 CSV parser (quoted fields, escaped quotes, newlines inside quotes) ----\nfunction parseCSV(text) {\n  const rows = [];\n  let row = [], field = '', inQuotes = false;\n  const s = String(text || '').replace(/^﻿/, '');\n  for (let i = 0; i < s.length; i++) {\n    const c = s[i];\n    if (inQuotes) {\n      if (c === '\"' && s[i + 1] === '\"') { field += '\"'; i++; }\n      else if (c === '\"') { inQuotes = false; }\n      else { field += c; }\n    } else if (c === '\"') { inQuotes = true; }\n    else if (c === ',') { row.push(field); field = ''; }\n    else if (c === '\\n' || c === '\\r') {\n      if (c === '\\r' && s[i + 1] === '\\n') i++;\n      row.push(field); field = '';\n      if (row.length > 1 || row[0] !== '') rows.push(row);\n      row = [];\n    } else { field += c; }\n  }\n  if (field !== '' || row.length) { row.push(field); rows.push(row); }\n  if (!rows.length) return [];\n  const header = rows[0].map(h => h.trim());\n  return rows.slice(1).map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));\n}\n\n// ---- lib_soc2: JavaScript port of qpilot/soc2.py. Parity with the Python classifier is\n// checked by n8n/tests/test_parity.js on every fixture page. ----\nconst SOC2 = String.raw`SOC\\s?-?\\s?2(?:®)?`;\nconst TYPE2 = String.raw`Type\\s?(?:II|2|Two)\\b`;\nconst TYPE1 = String.raw`Type\\s?(?:I|1|One)\\b`;\nconst RE_TYPE2 = new RegExp(`(?:${SOC2}[^.\\\\n]{0,40}?${TYPE2})|(?:${TYPE2}[^.\\\\n]{0,25}?${SOC2})|(?:SOC2\\\\s?II\\\\b)`, 'i');\nconst RE_TYPE1 = new RegExp(`${SOC2}[^.\\\\n]{0,25}?${TYPE1}`, 'i');\nconst RE_SOC2_ANY = new RegExp(SOC2, 'i');\nconst IN_PROGRESS = /\\b(in progress|pursuing|working towards?|on the road to|observation period (?:started|began|begins|is underway)|currently in (?:the |an )?observation|readiness|preparing for|expected (?:in|by)|plan(?:ning)? to (?:achieve|complete))\\b/i;\nconst PROVIDER_CLAIM = /(hosted on|hosting provider|certified providers|subprocessors?|data ?cent(?:er|re)s?)|((AWS|Amazon Web Services|Google Cloud|GCP|Azure|NetSuite)\\b[^.]{0,40}\\b(holds|has|is|maintains)\\b)/i;\nconst FRAMEWORKS = {\n  'HITRUST': /\\bHITRUST\\b/i,\n  'HIPAA': /\\bHIPAA\\b/i,\n  'ISO 27001': /\\bISO\\s?\\/?(?:IEC)?\\s?27001\\b/i,\n  'ISO 42001': /\\bISO\\s?\\/?(?:IEC)?\\s?42001\\b/i,\n  'FedRAMP': /\\bFedRAMP\\b/i,\n  'CJIS': /\\bCJIS\\b/i,\n  'PCI DSS': /\\bPCI(?:[\\s-]?DSS)?\\b/i,\n  'SOC 1': /\\bSOC\\s?1\\b/i,\n};\nconst STATUS_RANK = { CONFIRMED_TYPE_II: 5, IN_PROGRESS: 4, TYPE_I_ONLY: 3, TYPE_UNSTATED: 2, NOT_FOUND: 1 };\n\nfunction decodeEntities(t) {\n  const named = { amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ', reg: '®', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…' };\n  return t.replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (m, e) => {\n    if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));\n    return named[e.toLowerCase()] ?? m;\n  });\n}\n\nfunction pageText(html) {\n  let h = String(html || '');\n  h = h.replace(/<!--[\\s\\S]*?-->/g, ' ');\n  h = h.replace(/<(script|style|noscript)\\b[\\s\\S]*?<\\/\\1\\s*>/gi, ' ');\n  const alts = [];\n  h.replace(/<img\\b[^>]*?\\balt\\s*=\\s*(\"([^\"]*)\"|'([^']*)')/gi, (m, a, d, s) => { alts.push(d ?? s ?? ''); return m; });\n  const text = h.replace(/<[^>]+>/g, '\\n');\n  return decodeEntities(text) + '\\n' + decodeEntities(alts.join(' '));\n}\n\nfunction sentences(text) {\n  return text.split(/(?<!\\bInc\\.)(?<!\\bLtd\\.)(?<!\\bCo\\.)(?<=[.!?])\\s+|\\n+/)\n    .filter(p => p && p.trim())\n    .map(p => p.replace(/\\s+/g, ' ').trim());\n}\n\nfunction classifySentence(s) {\n  if (RE_TYPE2.test(s)) {\n    if (IN_PROGRESS.test(s)) return ['IN_PROGRESS', 'audit not complete'];\n    if (PROVIDER_CLAIM.test(s)) return ['TYPE_UNSTATED', 'claim is about a provider, not the company'];\n    return ['CONFIRMED_TYPE_II', ''];\n  }\n  if (RE_TYPE1.test(s)) return ['TYPE_I_ONLY', 'only Type I named'];\n  if (RE_SOC2_ANY.test(s)) return ['TYPE_UNSTATED', 'SOC 2 named without report type'];\n  return ['', ''];\n}\n\n// Returns {status, quote, url, frameworks[]}; merges into `result` when given (best status wins).\nfunction checkPage(html, url, result) {\n  result = result || { status: 'NOT_FOUND', quote: '', url: '', frameworks: [] };\n  const text = pageText(html);\n  for (const [name, rx] of Object.entries(FRAMEWORKS)) {\n    if (rx.test(text) && !result.frameworks.includes(name)) result.frameworks.push(name);\n  }\n  for (const s of sentences(text)) {\n    const [status] = classifySentence(s);\n    if (!status) continue;\n    if (STATUS_RANK[status] > STATUS_RANK[result.status]) {\n      result.status = status; result.quote = s.slice(0, 300); result.url = url;\n    }\n  }\n  return result;\n}\n\n// ---- lib_signals: JavaScript port of the hiring-signal logic in qpilot/signals.py and the\n// hiring part of qpilot/score.py ----\nconst TITLE_RX = /\\b(GRC|governance|compliance|customer trust|trust|security assurance|security analyst|information security)\\b/i;\nconst DESC_RX = /(security questionnaires?|questionnaires?|RFPs?|RFIs?|due diligence|vendor (?:security )?reviews?|customer security (?:reviews?|inquiries))/i;\n\nfunction stripTags(h) { return decodeEntities(String(h || '')).replace(/<[^>]+>/g, ' '); }\n\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (typeof v === 'number') return new Date(v).toISOString().slice(0, 10);\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(String(v))) return String(v).slice(0, 10); // local date, as Python's fromisoformat().date()\n  const d = new Date(String(v));\n  return isNaN(d) ? String(v).slice(0, 10) : d.toISOString().slice(0, 10);\n}\n\nfunction normalizeJobs(ats, payload) {\n  const jobs = [];\n  if (ats === 'greenhouse') {\n    for (const j of (payload && payload.jobs) || []) jobs.push({ title: j.title || '', url: j.absolute_url || '', posted: parseDate(j.updated_at), text: stripTags(j.content) });\n  } else if (ats === 'lever') {\n    for (const j of payload || []) {\n      const lists = (j.lists || []).map(l => l.content || '').join(' ');\n      jobs.push({ title: j.text || '', url: j.hostedUrl || '', posted: parseDate(j.createdAt), text: (j.descriptionPlain || '') + ' ' + stripTags(lists) });\n    }\n  } else if (ats === 'ashby') {\n    for (const j of (payload && payload.jobs) || []) jobs.push({ title: j.title || '', url: j.jobUrl || '', posted: parseDate(j.publishedAt), text: j.descriptionPlain || stripTags(j.descriptionHtml) });\n  }\n  return jobs;\n}\n\n// Best (newest) matching role on the board, or null.\nfunction hiringFromPayload(ats, payload) {\n  let best = null;\n  for (const j of normalizeJobs(ats, payload)) {\n    if (!TITLE_RX.test(j.title)) continue;\n    const m = j.text.match(DESC_RX);\n    if (!m) continue;\n    const sig = { title: j.title, url: j.url, posted: j.posted, source: `ats:${ats}`, matched: m[0] };\n    if (!best || sig.posted > best.posted) best = sig;\n  }\n  return best;\n}\n\nfunction daysBetween(isoA, isoB) {\n  const a = Date.parse(isoA + 'T00:00:00Z'), b = Date.parse(isoB + 'T00:00:00Z');\n  return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 86400000);\n}\n\n// Same rule as score.py: <=90 days +3, 91-180 +2, undated or older +1, no signal 0.\nfunction hiringPoints(signal, today, w) {\n  if (!signal || !signal.title) return { pts: 0, age: null };\n  const age = signal.posted ? daysBetween(signal.posted, today) : null;\n  if (age !== null && age <= 90) return { pts: w.hiring_fresh_90d, age };\n  if (age !== null && age <= 180) return { pts: w.hiring_91_180d, age };\n  return { pts: w.hiring_undated_or_older, age };\n}\n\nfunction tierFor(points, tiers) { return points >= tiers.P1 ? 'P1' : points >= tiers.P2 ? 'P2' : 'P3'; }\n\n// Node: Build fetch list\n// Joins the researched inputs with the last pipeline run, then lists every page and job board to re-read.\n// Watched: every INCLUDED account, plus EXCLUDED accounts whose exclusion was the SOC 2 baseline\n// (they can become eligible). Accounts excluded only for size or vendor category are skipped.\nconst cfg = $('Config').first().json;\nconst input = parseCSV($('Get accounts_input.csv').first().json.csv);\nconst scored = parseCSV($('Get accounts_scored.csv').first().json.csv);\nconst prevByDomain = Object.fromEntries(scored.map(r => [r.domain.toLowerCase(), r]));\nconst DEFAULT_PATHS = ['', '/security', '/trust', '/trust-center', '/compliance', '/security-compliance'];\n\nconst viaProxy = (url) => cfg.fetch_proxy ? cfg.fetch_proxy.replace('{url}', encodeURIComponent(url)) : url;\nconst out = [];\nfor (const row of input) {\n  const domain = row.domain.toLowerCase();\n  const prev = prevByDomain[domain];\n  if (!prev) continue;\n  const watch = prev.status === 'INCLUDED' || /baseline not met/i.test(prev.exclusion_reasons);\n  if (!watch) continue;\n\n  const urls = new Set();\n  if (prev.soc2_url) urls.add(prev.soc2_url);\n  for (const u of (row.security_urls || '').split(';').map(x => x.trim()).filter(Boolean)) urls.add(u);\n  // Accounts without a confirmed statement get the usual on-domain trust paths as well.\n  const guesses = new Set();\n  if (prev.soc2_status !== 'CONFIRMED_TYPE_II') for (const p of DEFAULT_PATHS) { const u = `https://${domain}${p}`; if (!urls.has(u)) guesses.add(u); }\n  for (const u of urls) out.push({ json: { kind: 'page', guess: false, domain, company: row.company, source_url: u, url: viaProxy(u) } });\n  for (const u of guesses) out.push({ json: { kind: 'page', guess: true, domain, company: row.company, source_url: u, url: viaProxy(u) } });\n\n  const tpl = cfg[`${row.ats}_api`];\n  if (row.ats && row.ats_board && tpl) {\n    out.push({ json: { kind: 'ats', domain, company: row.company, ats: row.ats, source_url: tpl.replace('{board}', row.ats_board), url: tpl.replace('{board}', row.ats_board) } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "116f1c20-e8ae-5241-852a-62688798f9bf",
+      "name": "Build fetch list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; account-watcher/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 500
+            }
+          },
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "ae297988-77b2-510f-a2fd-2d61f77d9477",
+      "name": "Fetch pages and job boards",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- lib_csv: RFC 4180 CSV parser (quoted fields, escaped quotes, newlines inside quotes) ----\nfunction parseCSV(text) {\n  const rows = [];\n  let row = [], field = '', inQuotes = false;\n  const s = String(text || '').replace(/^﻿/, '');\n  for (let i = 0; i < s.length; i++) {\n    const c = s[i];\n    if (inQuotes) {\n      if (c === '\"' && s[i + 1] === '\"') { field += '\"'; i++; }\n      else if (c === '\"') { inQuotes = false; }\n      else { field += c; }\n    } else if (c === '\"') { inQuotes = true; }\n    else if (c === ',') { row.push(field); field = ''; }\n    else if (c === '\\n' || c === '\\r') {\n      if (c === '\\r' && s[i + 1] === '\\n') i++;\n      row.push(field); field = '';\n      if (row.length > 1 || row[0] !== '') rows.push(row);\n      row = [];\n    } else { field += c; }\n  }\n  if (field !== '' || row.length) { row.push(field); rows.push(row); }\n  if (!rows.length) return [];\n  const header = rows[0].map(h => h.trim());\n  return rows.slice(1).map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));\n}\n\n// ---- lib_soc2: JavaScript port of qpilot/soc2.py. Parity with the Python classifier is\n// checked by n8n/tests/test_parity.js on every fixture page. ----\nconst SOC2 = String.raw`SOC\\s?-?\\s?2(?:®)?`;\nconst TYPE2 = String.raw`Type\\s?(?:II|2|Two)\\b`;\nconst TYPE1 = String.raw`Type\\s?(?:I|1|One)\\b`;\nconst RE_TYPE2 = new RegExp(`(?:${SOC2}[^.\\\\n]{0,40}?${TYPE2})|(?:${TYPE2}[^.\\\\n]{0,25}?${SOC2})|(?:SOC2\\\\s?II\\\\b)`, 'i');\nconst RE_TYPE1 = new RegExp(`${SOC2}[^.\\\\n]{0,25}?${TYPE1}`, 'i');\nconst RE_SOC2_ANY = new RegExp(SOC2, 'i');\nconst IN_PROGRESS = /\\b(in progress|pursuing|working towards?|on the road to|observation period (?:started|began|begins|is underway)|currently in (?:the |an )?observation|readiness|preparing for|expected (?:in|by)|plan(?:ning)? to (?:achieve|complete))\\b/i;\nconst PROVIDER_CLAIM = /(hosted on|hosting provider|certified providers|subprocessors?|data ?cent(?:er|re)s?)|((AWS|Amazon Web Services|Google Cloud|GCP|Azure|NetSuite)\\b[^.]{0,40}\\b(holds|has|is|maintains)\\b)/i;\nconst FRAMEWORKS = {\n  'HITRUST': /\\bHITRUST\\b/i,\n  'HIPAA': /\\bHIPAA\\b/i,\n  'ISO 27001': /\\bISO\\s?\\/?(?:IEC)?\\s?27001\\b/i,\n  'ISO 42001': /\\bISO\\s?\\/?(?:IEC)?\\s?42001\\b/i,\n  'FedRAMP': /\\bFedRAMP\\b/i,\n  'CJIS': /\\bCJIS\\b/i,\n  'PCI DSS': /\\bPCI(?:[\\s-]?DSS)?\\b/i,\n  'SOC 1': /\\bSOC\\s?1\\b/i,\n};\nconst STATUS_RANK = { CONFIRMED_TYPE_II: 5, IN_PROGRESS: 4, TYPE_I_ONLY: 3, TYPE_UNSTATED: 2, NOT_FOUND: 1 };\n\nfunction decodeEntities(t) {\n  const named = { amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ', reg: '®', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…' };\n  return t.replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (m, e) => {\n    if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));\n    return named[e.toLowerCase()] ?? m;\n  });\n}\n\nfunction pageText(html) {\n  let h = String(html || '');\n  h = h.replace(/<!--[\\s\\S]*?-->/g, ' ');\n  h = h.replace(/<(script|style|noscript)\\b[\\s\\S]*?<\\/\\1\\s*>/gi, ' ');\n  const alts = [];\n  h.replace(/<img\\b[^>]*?\\balt\\s*=\\s*(\"([^\"]*)\"|'([^']*)')/gi, (m, a, d, s) => { alts.push(d ?? s ?? ''); return m; });\n  const text = h.replace(/<[^>]+>/g, '\\n');\n  return decodeEntities(text) + '\\n' + decodeEntities(alts.join(' '));\n}\n\nfunction sentences(text) {\n  return text.split(/(?<!\\bInc\\.)(?<!\\bLtd\\.)(?<!\\bCo\\.)(?<=[.!?])\\s+|\\n+/)\n    .filter(p => p && p.trim())\n    .map(p => p.replace(/\\s+/g, ' ').trim());\n}\n\nfunction classifySentence(s) {\n  if (RE_TYPE2.test(s)) {\n    if (IN_PROGRESS.test(s)) return ['IN_PROGRESS', 'audit not complete'];\n    if (PROVIDER_CLAIM.test(s)) return ['TYPE_UNSTATED', 'claim is about a provider, not the company'];\n    return ['CONFIRMED_TYPE_II', ''];\n  }\n  if (RE_TYPE1.test(s)) return ['TYPE_I_ONLY', 'only Type I named'];\n  if (RE_SOC2_ANY.test(s)) return ['TYPE_UNSTATED', 'SOC 2 named without report type'];\n  return ['', ''];\n}\n\n// Returns {status, quote, url, frameworks[]}; merges into `result` when given (best status wins).\nfunction checkPage(html, url, result) {\n  result = result || { status: 'NOT_FOUND', quote: '', url: '', frameworks: [] };\n  const text = pageText(html);\n  for (const [name, rx] of Object.entries(FRAMEWORKS)) {\n    if (rx.test(text) && !result.frameworks.includes(name)) result.frameworks.push(name);\n  }\n  for (const s of sentences(text)) {\n    const [status] = classifySentence(s);\n    if (!status) continue;\n    if (STATUS_RANK[status] > STATUS_RANK[result.status]) {\n      result.status = status; result.quote = s.slice(0, 300); result.url = url;\n    }\n  }\n  return result;\n}\n\n// ---- lib_signals: JavaScript port of the hiring-signal logic in qpilot/signals.py and the\n// hiring part of qpilot/score.py ----\nconst TITLE_RX = /\\b(GRC|governance|compliance|customer trust|trust|security assurance|security analyst|information security)\\b/i;\nconst DESC_RX = /(security questionnaires?|questionnaires?|RFPs?|RFIs?|due diligence|vendor (?:security )?reviews?|customer security (?:reviews?|inquiries))/i;\n\nfunction stripTags(h) { return decodeEntities(String(h || '')).replace(/<[^>]+>/g, ' '); }\n\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (typeof v === 'number') return new Date(v).toISOString().slice(0, 10);\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(String(v))) return String(v).slice(0, 10); // local date, as Python's fromisoformat().date()\n  const d = new Date(String(v));\n  return isNaN(d) ? String(v).slice(0, 10) : d.toISOString().slice(0, 10);\n}\n\nfunction normalizeJobs(ats, payload) {\n  const jobs = [];\n  if (ats === 'greenhouse') {\n    for (const j of (payload && payload.jobs) || []) jobs.push({ title: j.title || '', url: j.absolute_url || '', posted: parseDate(j.updated_at), text: stripTags(j.content) });\n  } else if (ats === 'lever') {\n    for (const j of payload || []) {\n      const lists = (j.lists || []).map(l => l.content || '').join(' ');\n      jobs.push({ title: j.text || '', url: j.hostedUrl || '', posted: parseDate(j.createdAt), text: (j.descriptionPlain || '') + ' ' + stripTags(lists) });\n    }\n  } else if (ats === 'ashby') {\n    for (const j of (payload && payload.jobs) || []) jobs.push({ title: j.title || '', url: j.jobUrl || '', posted: parseDate(j.publishedAt), text: j.descriptionPlain || stripTags(j.descriptionHtml) });\n  }\n  return jobs;\n}\n\n// Best (newest) matching role on the board, or null.\nfunction hiringFromPayload(ats, payload) {\n  let best = null;\n  for (const j of normalizeJobs(ats, payload)) {\n    if (!TITLE_RX.test(j.title)) continue;\n    const m = j.text.match(DESC_RX);\n    if (!m) continue;\n    const sig = { title: j.title, url: j.url, posted: j.posted, source: `ats:${ats}`, matched: m[0] };\n    if (!best || sig.posted > best.posted) best = sig;\n  }\n  return best;\n}\n\nfunction daysBetween(isoA, isoB) {\n  const a = Date.parse(isoA + 'T00:00:00Z'), b = Date.parse(isoB + 'T00:00:00Z');\n  return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 86400000);\n}\n\n// Same rule as score.py: <=90 days +3, 91-180 +2, undated or older +1, no signal 0.\nfunction hiringPoints(signal, today, w) {\n  if (!signal || !signal.title) return { pts: 0, age: null };\n  const age = signal.posted ? daysBetween(signal.posted, today) : null;\n  if (age !== null && age <= 90) return { pts: w.hiring_fresh_90d, age };\n  if (age !== null && age <= 180) return { pts: w.hiring_91_180d, age };\n  return { pts: w.hiring_undated_or_older, age };\n}\n\nfunction tierFor(points, tiers) { return points >= tiers.P1 ? 'P1' : points >= tiers.P2 ? 'P2' : 'P3'; }\n\n// Node: Detect changes\n// Re-classifies SOC 2 wording and hiring signals, recomputes only the hiring points of the score\n// (same rules as qpilot/score.py, weights read from config/scoring.json), and emits one item per change.\nconst cfg = $('Config').first().json;\nconst scoring = $('Get scoring.json').first().json;\nconst W = scoring.weights, TIERS = scoring.tiers;\nconst today = cfg.as_of || new Date().toISOString().slice(0, 10);\nconst input = parseCSV($('Get accounts_input.csv').first().json.csv);\nconst scored = parseCSV($('Get accounts_scored.csv').first().json.csv);\nconst prevByDomain = Object.fromEntries(scored.map(r => [r.domain.toLowerCase(), r]));\nconst inputByDomain = Object.fromEntries(input.map(r => [r.domain.toLowerCase(), r]));\n\n// 1. Fold fetch results into per-account state. itemMatching(i) pairs each response with the\n//    request that produced it, so a failed or reordered fetch never lands on the wrong account.\nconst state = {};\nconst errors = [];\n$input.all().forEach((it, i) => {\n  const src = $('Build fetch list').itemMatching(i).json;\n  const res = it.json;\n  const st = state[src.domain] ||= { pagesOk: 0, pagesFailed: 0, failedUrls: [], soc2: null, ats: null };\n  const code = res.statusCode;\n  const body = res.body ?? res.data ?? '';\n  const ok = !res.error && (code === undefined || (code >= 200 && code < 300)) && body !== '';\n  // A guessed trust path that does not exist (404) is expected, not an error.\n  if (!ok && !(src.guess && code === 404)) errors.push({ company: src.company, url: src.source_url, why: res.error ? String(res.error.message || res.error) : `HTTP ${code}` });\n  if (src.kind === 'page') {\n    if (ok) { st.pagesOk++; st.soc2 = checkPage(typeof body === 'string' ? body : JSON.stringify(body), src.source_url, st.soc2); }\n    else if (!src.guess) { st.pagesFailed++; st.failedUrls.push(src.source_url); }\n  } else if (src.kind === 'ats') {\n    if (ok) {\n      let payload = body;\n      try { if (typeof body === 'string') payload = JSON.parse(body); } catch (e) { payload = null; }\n      st.ats = payload ? { ok: true, signal: hiringFromPayload(src.ats, payload) } : { ok: false };\n    } else st.ats = { ok: false };\n  }\n});\n\n// 2. Compare with the last pipeline run.\nconst alerts = [];\nconst add = (a) => alerts.push({ json: { ...a, checked_on: today } });\nfor (const [domain, st] of Object.entries(state)) {\n  const prev = prevByDomain[domain], row = inputByDomain[domain] || {};\n  const company = prev.company;\n  const included = prev.status === 'INCLUDED';\n\n  // 2a. SOC 2 baseline\n  // A confirmed account whose confirming page failed to load is \"unknown\", not \"lost\".\n  const confirmingPageFailed = prev.soc2_status === 'CONFIRMED_TYPE_II' && st.failedUrls.includes(prev.soc2_url);\n  if ((st.pagesOk === 0 && st.pagesFailed > 0) || (confirmingPageFailed && (!st.soc2 || st.soc2.status !== 'CONFIRMED_TYPE_II'))) {\n    if (prev.soc2_status === 'CONFIRMED_TYPE_II') add({ alert_key: `${domain}|fetch_failed|${today}`, type: 'fetch_failed', severity: 'check', company, domain,\n      message: `Could not re-read the page that confirmed SOC 2 Type II (${st.pagesFailed} of ${st.pagesOk + st.pagesFailed} sources failed). Status unknown today; check the page before the next send.`, evidence_url: prev.soc2_url });\n  } else if (st.soc2 && st.soc2.status !== prev.soc2_status) {\n    const now = st.soc2.status;\n    if (now === 'CONFIRMED_TYPE_II' && !included) {\n      const other = prev.exclusion_reasons.split(';').map(s => s.trim()).filter(s => s && !/baseline not met/i.test(s));\n      add({ alert_key: `${domain}|newly_eligible|${st.soc2.url}`, type: 'newly_eligible', severity: 'act', company, domain,\n        message: `Company page now states SOC 2 Type II: \"${st.soc2.quote.replace(/[.\\s]+$/, '')}\". Rerun the pipeline to score it.` + (other.length ? ` Other exclusion reasons still open: ${other.join('; ')}.` : ''),\n        evidence_url: st.soc2.url, old_status: prev.soc2_status, new_status: now });\n    } else if (prev.soc2_status === 'CONFIRMED_TYPE_II') {\n      add({ alert_key: `${domain}|baseline_lost|${now}`, type: 'baseline_lost', severity: 'act', company, domain,\n        message: `Sources were read but no Type II sentence was found (best now: ${now}). Hold sends until a person reads the page; a redesigned or script-rendered page can cause this.`,\n        evidence_url: prev.soc2_url, old_status: prev.soc2_status, new_status: now });\n    } else {\n      add({ alert_key: `${domain}|status|${now}`, type: 'status_changed', severity: 'info', company, domain,\n        message: `SOC 2 wording changed from ${prev.soc2_status} to ${now}: \"${st.soc2.quote.replace(/[.\\s]+$/, '')}\". Still below the baseline.`, evidence_url: st.soc2.url, old_status: prev.soc2_status, new_status: now });\n    }\n  }\n\n  // 2b. Hiring signal and its effect on score and tier (included accounts only)\n  if (!included) continue;\n  const prevSig = prev.hiring_title ? { title: prev.hiring_title, url: prev.hiring_url, posted: prev.hiring_posted, source: prev.hiring_source } : null;\n  const manualSig = row.manual_hiring_title ? { title: row.manual_hiring_title, url: row.manual_hiring_url, posted: row.manual_hiring_date, source: 'manual' } : null;\n  let cur = prevSig;\n  if (st.ats && st.ats.ok) cur = st.ats.signal || manualSig;   // board read: trust it (closed role = no signal)\n  const m = (prev.score_reasons || '').match(/([+-]\\d+) hiring '/);\n  const oldPts = m ? parseInt(m[1], 10) : 0;\n  const { pts: newPts, age } = hiringPoints(cur, today, W);\n  const changedRole = (cur && cur.url) !== (prevSig && prevSig.url);\n  if (newPts === oldPts && !changedRole) continue;\n  const oldScore = parseInt(prev.score, 10), newScore = oldScore - oldPts + newPts;\n  const oldTier = prev.tier, newTier = tierFor(newScore, TIERS);\n  const move = oldTier === newTier ? `stays ${newTier}` : `${oldTier} → ${newTier}`;\n  let type, message, key;\n  if (cur && changedRole) {\n    type = 'new_hiring_signal'; key = `${domain}|new_role|${cur.url}`;\n    message = `New role \"${cur.title}\" (posted ${cur.posted || 'date unknown'}${age !== null ? `, ${age}d old` : ''}; matched \"${cur.matched || 'manual'}\"). Score ${oldScore} → ${newScore}, ${move}.`;\n  } else if (!cur && prevSig) {\n    type = 'signal_gone'; key = `${domain}|gone|${prevSig.url}`;\n    message = `Role \"${prevSig.title}\" is no longer on the job board. Score ${oldScore} → ${newScore}, ${move}. Drop the hiring line from the first email.`;\n  } else {\n    type = 'signal_aged'; key = `${domain}|aged|${newPts}`;\n    message = `Role \"${cur.title}\" is now ${age}d old (hiring points ${oldPts} → ${newPts}). Score ${oldScore} → ${newScore}, ${move}. Check it is still open before quoting it.`;\n  }\n  add({ alert_key: key, type, severity: oldTier !== newTier ? 'act' : 'info', company, domain, message,\n    evidence_url: cur ? cur.url : prevSig.url, old_score: oldScore, new_score: newScore, old_tier: oldTier, new_tier: newTier });\n}\n\nconst total = $input.all().filter((it, i) => !$('Build fetch list').itemMatching(i).json.guess).length;\nalerts.push({ json: { alert_key: `summary|${today}|${Date.now()}`, type: 'run_summary', checked_on: today,\n  accounts: Object.keys(state).length, requests: $input.all().length, errors: errors.length, error_list: errors.slice(0, 10),\n  unhealthy: total > 0 && errors.length / total > 0.3 } });\nreturn alerts;\n"
+      },
+      "id": "79ac75c7-8353-5aad-b533-04d30363db2f",
+      "name": "Detect changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.alert_key }}",
+        "options": {
+          "scope": "node"
+        }
+      },
+      "id": "0246a7e6-a619-599a-8126-dafba5cbdf90",
+      "name": "Alert once per change",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Node: Format Slack digest\n// One message per run, only when something changed or the run looks broken.\nconst cfg = $('Config').first().json;\nconst items = $input.all().map(i => i.json);\nconst summary = items.find(i => i.type === 'run_summary') || {};\nconst alerts = items.filter(i => i.type !== 'run_summary');\nif (!alerts.length && !summary.unhealthy) return [];\n\nconst order = { act: 0, check: 1, info: 2 };\nconst label = { act: ':red_circle: *Act*', check: ':large_yellow_circle: *Check*', info: ':white_circle: *Info*' };\nalerts.sort((a, b) => order[a.severity] - order[b.severity] || a.company.localeCompare(b.company));\nconst n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;\nconst lines = [`*Account watcher, ${summary.checked_on}*: ${n(alerts.length, 'change')} across ${summary.accounts} accounts (${n(summary.requests, 'request')}, ${n(summary.errors, 'error')})`];\nlet sev = '';\nfor (const a of alerts) {\n  if (a.severity !== sev) { sev = a.severity; lines.push('', label[sev]); }\n  lines.push(`• *${a.company}* (${a.type.replace(/_/g, ' ')}): ${a.message}${a.evidence_url ? ` <${a.evidence_url}|source>` : ''}`);\n}\nif (summary.unhealthy) {\n  lines.push('', `:warning: More than 30% of requests failed. First errors:`);\n  for (const e of summary.error_list) lines.push(`• ${e.company}: ${e.why} (${e.url})`);\n}\nreturn [{ json: { channel: cfg.slack_channel, text: lines.join('\\n'), alert_count: alerts.length } }];\n"
+      },
+      "id": "4e966c3c-ee89-57d3-ac62-57a8a3c8fe1a",
+      "name": "Format Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.channel }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "c9479a09-764a-5b68-9bb0-703d2b58d1e0",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2200,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Run now (test)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekdays 7:30am ET": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get accounts_input.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get accounts_input.csv": {
+      "main": [
+        [
+          {
+            "node": "Get accounts_scored.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get accounts_scored.csv": {
+      "main": [
+        [
+          {
+            "node": "Get scoring.json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get scoring.json": {
+      "main": [
+        [
+          {
+            "node": "Build fetch list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build fetch list": {
+      "main": [
+        [
+          {
+            "node": "Fetch pages and job boards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch pages and job boards": {
+      "main": [
+        [
+          {
+            "node": "Detect changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect changes": {
+      "main": [
+        [
+          {
+            "node": "Alert once per change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert once per change": {
+      "main": [
+        [
+          {
+            "node": "Format Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

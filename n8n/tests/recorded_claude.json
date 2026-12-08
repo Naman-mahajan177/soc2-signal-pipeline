@@ -1,0 +1,54 @@
+{
+ "_note": "Recorded model outputs used by the offline tests. Keyed by lead name as it appears in the prompt.",
+ "Dana Reyes": {
+  "category": "interested",
+  "answer_key": "what_we_need",
+  "referral": null,
+  "follow_up_after": null,
+  "evidence_quote": "Happy to try it on a hospital questionnaire we finished in October",
+  "draft_reply": "Hi Dana,\n\nGreat. We need one questionnaire you have already completed, plus the documents your team used to answer it: SOC 2 report, policies, past questionnaires. Nothing tied to a live deal.\n\nDoes {slot_1} or {slot_2} work for 20 minutes?\n\nNaman"
+ },
+ "Sam Ortiz": {
+  "category": "question",
+  "answer_key": "data_handling",
+  "referral": null,
+  "follow_up_after": null,
+  "evidence_quote": "what happens to the documents we send you?",
+  "draft_reply": "Hi Sam,\n\nFor the pilot we only work from the documents you choose to share, every drafted answer cites the source it came from, and your team approves each answer.\n\nWant to pick a questionnaire from last quarter?\n\nNaman"
+ },
+ "Li Wei": {
+  "category": "objection",
+  "answer_key": "already_have_grc_platform",
+  "referral": null,
+  "follow_up_after": null,
+  "evidence_quote": "We already use Vanta for SOC 2",
+  "draft_reply": "Hi Li,\n\nMakes sense. The pilot is a side-by-side check against what you already use: we draft one questionnaire you have already finished, and you compare it with your approved answers.\n\nWorth a look on one from last quarter?\n\nNaman"
+ },
+ "Maya Okafor": {
+  "category": "objection",
+  "answer_key": null,
+  "referral": null,
+  "follow_up_after": null,
+  "evidence_quote": "unless there's an NDA in place first",
+  "draft_reply": ""
+ },
+ "Tom Becker": {
+  "category": "referral",
+  "answer_key": null,
+  "referral": {
+   "name": "Priya Shah",
+   "email": "priya.shah@quillrisk.example.com"
+  },
+  "follow_up_after": null,
+  "evidence_quote": "questionnaires sit with Priya Shah, our GRC lead",
+  "draft_reply": "Hi Tom,\n\nThanks, that helps. I will reach out to Priya and mention you pointed me her way.\n\nNaman"
+ },
+ "Ana Silva": {
+  "category": "not_now",
+  "answer_key": null,
+  "referral": null,
+  "follow_up_after": "2027-02-15",
+  "evidence_quote": "Try me again mid-February",
+  "draft_reply": "Hi Ana,\n\nUnderstood. I will write again in mid-February.\n\nNaman"
+ }
+}

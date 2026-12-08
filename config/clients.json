@@ -1,0 +1,58 @@
+{
+  "_note": "Per-client settings read by the n8n workflows. A new client is a new entry here, not new workflow logic. Values below are demo values for the case-study client; the answer bank and banned phrases are signed off by the client at onboarding.",
+  "agency": {
+    "slack_channel": "#outbound-ops",
+    "role_address_prefixes": ["info", "sales", "support", "security", "privacy", "compliance", "admin", "hello", "contact", "legal", "team", "hr", "jobs", "careers", "noreply", "no-reply"],
+    "free_mail_domains": ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "proton.me", "protonmail.com"]
+  },
+  "clients": {
+    "qpilot-demo": {
+      "name": "Security questionnaire automation (case client)",
+      "slack_channel": "#client-qpilot",
+      "sender_name": "Naman",
+      "utc_offset_hours": -5,
+      "tz_label": "ET",
+      "reply_sla_business_hours": 4,
+      "max_subject_words": 4,
+      "max_body_words": 80,
+      "max_hiring_signal_age_days": 90,
+      "approved_claims": [
+        "Drafts security questionnaire answers from the customer's own approved sources: SOC 2 report, policies, past questionnaires, internal knowledge base",
+        "Each drafted answer cites its source",
+        "Questions that need a subject-matter expert are flagged, not answered",
+        "The customer's team approves every answer",
+        "First step is a free pilot on one questionnaire the customer already completed"
+      ],
+      "banned_phrases": ["fully automated", "auto-submit", "100% accurate", "SOC 2 certified", "integrates with", "replaces your team", "no human"],
+      "answer_bank": {
+        "what_we_need": { "approved": true, "text": "One questionnaire you have already completed, plus the documents your team used to answer it: SOC 2 report, policies, past questionnaires. Nothing tied to a live deal." },
+        "already_have_grc_platform": { "approved": true, "text": "Makes sense. The pilot is a side-by-side check against what you already use: we draft one questionnaire you have already finished, and you compare it with your approved answers." },
+        "data_handling": { "approved": true, "text": "For the pilot we only work from the documents you choose to share, every drafted answer cites the source it came from, and your team approves each answer." },
+        "accuracy": { "approved": true, "text": "Rather than quote a number, the pilot lets you measure it: you hold the approved answers, so you can compare every draft line by line. Where your sources do not support an answer, it is flagged for your expert instead of guessed." },
+        "pricing": { "approved": true, "text": "The pilot costs nothing. Pricing comes after, once you have seen the output on your own questionnaire." }
+      },
+      "active_domains": ["govworx.ai", "himarley.com", "rogo.ai", "ambiencehealthcare.com", "hebbia.com"],
+      "suppressed_emails": [],
+      "suppressed_domains": [],
+      "review_cleared_domains": []
+    },
+    "acme-demo": {
+      "name": "Second client (demo, shows cross-client collision checks)",
+      "slack_channel": "#client-acme",
+      "sender_name": "Naman",
+      "utc_offset_hours": -5,
+      "tz_label": "ET",
+      "reply_sla_business_hours": 4,
+      "max_subject_words": 4,
+      "max_body_words": 80,
+      "max_hiring_signal_age_days": 90,
+      "approved_claims": [],
+      "banned_phrases": [],
+      "answer_bank": {},
+      "active_domains": ["hebbia.com"],
+      "suppressed_emails": [],
+      "suppressed_domains": [],
+      "review_cleared_domains": []
+    }
+  }
+}

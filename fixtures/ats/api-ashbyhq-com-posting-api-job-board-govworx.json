@@ -1,0 +1,17 @@
+{
+  "_fixture_note": "Reproduces the posting seen on 2026-12-05; publishedAt derived from Built In 'Posted 18 Days Ago'.",
+  "jobs": [
+    {
+      "title": "Information Security Analyst",
+      "jobUrl": "https://jobs.ashbyhq.com/govworx/b260e88f-c492-469f-a7bd-2ccd297f170e",
+      "publishedAt": "2026-11-17T00:00:00Z",
+      "descriptionPlain": "You'll own the evaluation and continuous improvement of production security systems, developing automated pipelines for things like security scans and penetration testing, responding to security questionnaires and RFPs, and managing our compliance frameworks (SOC2 Type 2, NIST, CJIS, etc.)."
+    },
+    {
+      "title": "Lead Software Engineer",
+      "jobUrl": "https://jobs.ashbyhq.com/govworx/example",
+      "publishedAt": "2026-11-20T00:00:00Z",
+      "descriptionPlain": "Lead a team through the SDLC."
+    }
+  ]
+}

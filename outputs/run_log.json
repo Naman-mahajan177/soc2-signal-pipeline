@@ -1,0 +1,18 @@
+{
+  "accounts_in": 20,
+  "accounts_unique": 20,
+  "included": 15,
+  "excluded": 5,
+  "tiers": {
+    "P1": 4,
+    "P2": 4,
+    "P3": 7
+  },
+  "http_requests": 141,
+  "fetch_errors": [],
+  "llm_calls": 0,
+  "llm_tokens_in": 0,
+  "llm_tokens_out": 0,
+  "llm_cost_usd": 0.0,
+  "mode": "fixtures"
+}
